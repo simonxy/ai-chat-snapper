@@ -1,0 +1,44 @@
+# Node modules
+node_modules/
+
+# Build output
+/dist/
+/build/
+
+# Logs
+logs
+*.log
+
+# Runtime data
+pids
+*.pid
+*.seed
+
+# Dependency directories
+jspm_packages/
+bower_components/
+
+# Misc
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Editor configuration files
+.vscode/
+*.sublime-workspace
+*.sublime-project
+
+# Testing
+coverage/
+*.lcov
+
+# Chrome specific files
+*.crx
+*.zip
+
+# Configuration files
+.env
+.env.local
+.env.*.local
+
