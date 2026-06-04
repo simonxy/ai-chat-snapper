@@ -36,6 +36,8 @@
   }
 
   // --- Hook navigator.clipboard.write (ClipboardItem variant) ---
+  // In the navigator.clipboard.write hook, only emit if it's NOT an HTML
+  // type — or skip HTML if plain is also present in the same write call.
   if (navigator.clipboard && navigator.clipboard.write) {
     const origWrite = navigator.clipboard.write.bind(navigator.clipboard);
     navigator.clipboard.write = function (data) {
@@ -43,16 +45,28 @@
         if (data && Array.isArray(data)) {
           for (const item of data) {
             if (item && typeof item.getType === 'function') {
-              item.getType('text/plain').then((blob) => {
-                blob.text().then((text) => {
-                  if (text) emit(text, 'write[text/plain]');
-                });
-              }).catch(() => {});
-              item.getType('text/html').then((blob) => {
-                blob.text().then((text) => {
-                  if (text) emit(text, 'write[text/html]');
-                });
-              }).catch(() => {});
+              const types = Array.from(item.types || []);
+              // Prefer text/plain; only fall back to text/html if plain isn't available
+              if (types.includes('text/plain')) {
+                item.getType('text/plain').then((blob) => {
+                  blob.text().then((text) => {
+                    if (text) emit(text, 'write[text/plain]');
+                  });
+                }).catch(() => {});
+              } else if (types.includes('text/html')) {
+                // Convert HTML to plain text on the fly as a last resort
+                item.getType('text/html').then((blob) => {
+                  blob.text().then((html) => {
+                    if (html) {
+                      // Strip HTML tags to get a usable plain-text version
+                      const tmp = document.createElement('div');
+                      tmp.innerHTML = html;
+                      const text = (tmp.textContent || tmp.innerText || '').trim();
+                      if (text) emit(text, 'write[text/html→text]');
+                    }
+                  });
+                }).catch(() => {});
+              }
             }
           }
         }

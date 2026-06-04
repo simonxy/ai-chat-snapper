@@ -186,15 +186,18 @@
     try {
       // Use async collection if the adapter supports it (for virtualized lists)
       let messages;
+
       if (typeof adapter.collectAllMessages === 'function') {
+        // Adapter has its own async collector (e.g., DeepSeek with virtualized list)
         labelEl.textContent = 'Loading…';
         messages = await adapter.collectAllMessages();
       } else {
+        // Sync fallback: capture whatever is currently in the DOM
         messages = adapter.getMessages();
       }
 
       if (messages.length === 0) {
-        showToast('No messages found. Try scrolling the conversation.', true);
+        showToast('No messages found. You may need to scroll to load all messages.', true);
         return;
       }
 
