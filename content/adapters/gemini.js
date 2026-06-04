@@ -22,10 +22,10 @@
         if (!nav) return null;
         const titleEl = nav.getElementsByClassName('title-text')[0];
         if (titleEl && titleEl.textContent) {
-          return titleEl.textContent.trim();
+          return titleEl.textContent.trim() + ' - ' + this.name;
         }
       } catch (e) {}
-      return null;
+      return "Chat History - " + this.name;
     }
 
     getChatHistory() {
