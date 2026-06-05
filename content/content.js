@@ -207,6 +207,24 @@
         const m = messages[i];
         labelEl.textContent = `Snapping ${i + 1}/${messages.length}…`;
 
+        // lazy loading through TOC
+        if (m.toc !== undefined) {
+          try {
+            m.toc.click();
+
+            // Check every other while to see if the message block is fully
+            // loaded, by asserting the copy button is present
+            while (adapter.findCopyButton(m.element, i) === null) {
+                // console.log("Waiting for condition to be met...");
+                await new Promise((r) => setTimeout(r, 100));
+            }
+            m.copyButton = adapter.findCopyButton(m.element, i);
+          } catch (e) {
+            console.warn('[AI Snapper] TOC button click failed at', i, e);
+            continue;
+          }
+        }
+
         // Reset capture state
         window.__aiSnapperLastText = '';
 
