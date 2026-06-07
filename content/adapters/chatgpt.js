@@ -31,11 +31,11 @@
     // DOM accessors
     // ---------------------------------------------------------------------
 
-    getMainArea() {
+    getMessageContainer() {
       return document.querySelector('[role="presentation"]');
     }
 
-    getMessageContainers() {
+    getMessageElements() {
       return Array.from(document.querySelectorAll('div[data-turn-id-container]'));
     }
 
@@ -48,8 +48,7 @@
       return tocs.length > 0 ? tocs[0] : null;
     }
 
-    getTOCButtons() {
-      const toc = this.getTOC();
+    getTocElements(toc) {
       if (!toc) return [];
       return Array.from(toc.getElementsByTagName('button'));
     }
@@ -58,9 +57,20 @@
     // Sync message discovery (short conversations)
     // ---------------------------------------------------------------------
 
+    /**
+     * Simple Q&A without TOC, everything is in DOM
+     */
     getMessages() {
-      const containers = this.getMessageContainers();
-      return this.buildMessagesFromContainers(containers);
+      const containers = this.getMessageElements();
+
+      return containers
+        .map((el, index) => {
+          const copyBtn = this.findCopyButton(el);
+          if (!copyBtn) return null;
+          const role = this.getMessageRole(el, index, containers);
+          return { role: role, element: el, copyButton: copyBtn };
+        })
+        .filter(Boolean);
     }
 
     // ---------------------------------------------------------------------
@@ -71,10 +81,9 @@
      * User messages (even index): button[aria-label="Copy message"]
      * Assistant messages (odd index): button[aria-label="Copy response"]
      */
-    findCopyButton(messageEl, index) {
-      const isUser = index % 2 === 0;
-      const ariaLabel = isUser ? 'Copy message' : 'Copy response';
-      return messageEl.querySelector(`button[aria-label="${ariaLabel}"]`);
+    findCopyButton(messageEl) {
+      return messageEl
+        .querySelector('[aria-label="Copy message"], [aria-label="Copy response"]');
     }
 
     // ---------------------------------------------------------------------
@@ -106,68 +115,14 @@
      *   - At the end, build the message list from all containers.
      */
     async collectAllMessages(onProgress) {
-      const tocButtons = this.getTOCButtons();
-
-      // Short conversation: everything's already loaded
-      if (tocButtons.length === 0) {
-        return this.getMessages();
-      }
-
-      const allContainers = this.getMessageContainers();
+      const tocButtons = this.getTocElements(this.getTOC());
+      const allContainers = this.getMessageElements();
       console.log(
         `[AI Snapper] ChatGPT: ${allContainers.length} containers, ` +
         `${tocButtons.length} TOC buttons`
       );
-
-      // Click each TOC button to trigger content population
-      // for (let i = 0; i < tocButtons.length; i++) {
-      //   if (onProgress) onProgress(i + 1, tocButtons.length);
-
-      //   try {
-      //     tocButtons[i].click();
-      //   } catch (e) {
-      //     console.warn('[AI Snapper] TOC button click failed at', i, e);
-      //     continue;
-      //   }
-
-      //   // Wait for containers to be populated (signaled by copy button appearance)
-      //   // this.waitForContainersToPopulate(allContainers[i], 2000);
-      // }
-
-      // Final wait for any trailing renders
-      // await this.sleep(500);
-
-      // Build the final message list
-      return this.buildMessagesThroughTOC(allContainers, tocButtons);
+      return this.getCopyButtonsThroughTOC(tocButtons, allContainers);
     }
-
-    /**
-     * Wait until all (or most) containers have their copy buttons.
-     * Polls every pollInterval ms. Exits early if all containers are ready.
-     * Hard timeout at timeoutMs to prevent blocking.
-     */
-    // waitForContainersToPopulate(container, timeoutMs) {
-    //   const pollInterval = 150;
-    //   const startTime = Date.now();
-
-    //   const countReady = () => {
-    //     let ready = 0;
-    //     for (let i = 0; i < containers.length; i++) {
-    //       const btn = this.findCopyButton(containers[i], i);
-    //       if (btn) ready++;
-    //     }
-    //     return ready;
-    //   };
-
-    //   // Quick first check
-    //   if (countReady() === containers.length) return;
-
-    //   // Poll until ready or timeout
-    //   while (Date.now() - startTime < timeoutMs) {
-    //     await this.sleep(pollInterval);
-    //     if (countReady() === containers.length) return;
-    //   }
-    // }
 
     /**
      * Compile a list of container element placeholders with their correspoding
@@ -180,20 +135,6 @@
           // if (!copyBtn) return null;
           const role = this.getMessageRole(el, index, containers);
           return { role: role, element: el, copyButton: null,  toc: tocs[Math.floor(index / 2)]};
-        })
-        .filter(Boolean);
-    }
-
-    /**
-     * Convert a list of container elements into the final message format.
-     */
-    buildMessagesFromContainers(containers) {
-      return containers
-        .map((el, index) => {
-          const copyBtn = this.findCopyButton(el, index);
-          if (!copyBtn) return null;
-          const role = this.getMessageRole(el, index, containers);
-          return { role: role, element: el, copyButton: copyBtn };
         })
         .filter(Boolean);
     }

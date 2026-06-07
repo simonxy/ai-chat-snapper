@@ -120,11 +120,12 @@
      */
     getMessages() {
       const elements = this.getMessageElements();
+
       return elements
         .map((el, index) => {
           const copyButton = this.findCopyButton(el);
           const role = this.getMessageRole(el, index, elements);
-          return copyButton ? { role, element: el, copyButton } : null;
+          return copyButton ? { role: role, element: el, copyButton: copyButton } : null;
         })
         .filter(Boolean);
     }
