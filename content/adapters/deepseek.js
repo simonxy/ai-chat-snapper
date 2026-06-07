@@ -29,32 +29,45 @@
     }
 
     /**
-     * Find the scrollable container that holds the virtualized message list.
+     * The Table of Contents popover. If present, the conversation is long
+     * enough that DeepSeek lazy-loads message content on demand.
+     * 
+     * document.querySelectorAll("div.ds-virtual-list-visible-items")[1].children
      */
-    getScrollContainer() {
-      const list = document.querySelector('.ds-virtual-list-visible-items');
-      if (list) {
-        let el = list;
-        while (el && el !== document.body) {
-          const style = window.getComputedStyle(el);
-          const overflowY = style.overflowY;
-          if ((overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight) {
-            return el;
-          }
-          el = el.parentElement;
-        }
-        return list;
+    getTOC() {
+      const tocs = document.querySelectorAll("div.ds-virtual-list-visible-items");
+      return tocs.length > 1 ? tocs[1] : null;
+    }
+
+    /**
+     * Get the list of TOC items that are clickable to navigate the viewport. 
+     */
+    getTocElements(toc) {
+      if (!!toc) {
+        return toc.children;
       }
-      return null;
+    }
+
+    /**
+     * Find the main container of the Q&A messages
+     */
+    getMessageContainer() {
+      const container = document.querySelector('.ds-virtual-list-visible-items');
+      if (!container) return null;
+      return container;
     }
 
     /**
      * Find all currently-rendered message containers.
      */
-    getMessageElements() {
-      const list = document.querySelector('.ds-virtual-list-visible-items');
-      if (!list) return [];
-      return Array.from(list.querySelectorAll(':scope > [data-virtual-list-item-key]'));
+    getMessageElements(messageContainer) {
+      if (!messageContainer) {
+        messageContainer = this.getMessageContainer();
+      }
+
+      if (!messageContainer) return [];
+      return Array.from(
+        messageContainer.querySelectorAll(':scope > [data-virtual-list-item-key]'));
     }
 
     /**
@@ -86,75 +99,6 @@
       return null;
     }
 
-    /**
-     * Scroll through the virtualized list, calling onBatch with newly-rendered message elements.
-     */
-    async scrollThroughConversation(onBatch) {
-      const scrollEl = this.getScrollContainer();
-      if (!scrollEl) {
-        const all = this.getMessageElements();
-        if (all.length > 0) await onBatch(all);
-        return;
-      }
-
-      scrollEl.scrollTop = 0;
-      await this.sleep(400);
-      await onBatch(this.getMessageElements());
-
-      const seenKeys = new Set();
-      this.getMessageElements().forEach((el) => {
-        const key = el.getAttribute('data-virtual-list-item-key');
-        if (key) seenKeys.add(key);
-      });
-
-      const clientHeight = scrollEl.clientHeight || 600;
-      const stepSize = Math.max(200, Math.floor(clientHeight * 0.6));
-      const maxSteps = 200;
-      let stagnantSteps = 0;
-
-      for (let i = 0; i < maxSteps; i++) {
-        scrollEl.scrollTop += stepSize;
-        await this.sleep(250);
-
-        const current = this.getMessageElements();
-        const newOnes = current.filter((el) => {
-          const key = el.getAttribute('data-virtual-list-item-key');
-          return key && !seenKeys.has(key);
-        });
-
-        if (newOnes.length > 0) {
-          newOnes.forEach((el) => {
-            const key = el.getAttribute('data-virtual-list-item-key');
-            if (key) seenKeys.add(key);
-          });
-          await onBatch(newOnes);
-          stagnantSteps = 0;
-        } else {
-          stagnantSteps++;
-        }
-
-        if (scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 5) {
-          await this.sleep(400);
-          const finalNew = this.getMessageElements().filter((el) => {
-            const key = el.getAttribute('data-virtual-list-item-key');
-            return key && !seenKeys.has(key);
-          });
-          if (finalNew.length > 0) {
-            finalNew.forEach((el) => {
-              const key = el.getAttribute('data-virtual-list-item-key');
-              if (key) seenKeys.add(key);
-            });
-            await onBatch(finalNew);
-          }
-          break;
-        }
-
-        if (stagnantSteps >= 5) break;
-      }
-
-      scrollEl.scrollTop = scrollEl.scrollHeight;
-    }
-
     sleep(ms) {
       return new Promise((r) => setTimeout(r, ms));
     }
@@ -164,32 +108,11 @@
      * then resolves role for each message using index parity (no class-name sniffing).
      */
     async collectAllMessages() {
-      const allElements = [];
-      const seenKeys = new Set();
+      const toc = this.getTOC();
+      const tocItems = this.getTocElements(toc);
+      const messageElements = this.getMessageElements();
 
-      await this.scrollThroughConversation(async (batch) => {
-        for (const el of batch) {
-          const key = el.getAttribute('data-virtual-list-item-key');
-          if (!key || seenKeys.has(key)) continue;
-          seenKeys.add(key);
-          allElements.push(el);
-        }
-      });
-
-      // Sort by DOM order
-      allElements.sort((a, b) => {
-        const pos = a.compareDocumentPosition(b);
-        if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
-        if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;
-        return 0;
-      });
-
-      // Now resolve copy button + role for each, using the base's index-parity role logic
-      return allElements.map((el, index) => {
-        const copyButton = this.findCopyButton(el);
-        const role = this.getMessageRole(el, index, allElements);
-        return { role, element: el, copyButton };
-      });
+      return this.getCopyButtonsThroughTOC(tocItems, messageElements);
     }
 
     /**

@@ -30,6 +30,32 @@
     }
 
     /**
+     * Locate the element that holds all the Q&A in the DOM
+     * Returns DOM element if found, or null
+     */
+    getMessageContainer() {
+      return null;
+    }
+
+    getMessageElements() {
+      return [];
+    }
+
+    /**
+     * The Table of Content (TOC) Element
+     */
+    getTOC() {
+      return null;
+    }
+
+    /**
+     * List of TOC items that are clickable
+     */
+    getTocElements() {
+      return [];
+    }
+
+    /**
      * Determine the role of a message element.
      * Default: alternates user/assistant starting with 'user'.
      */
@@ -42,6 +68,62 @@
      */
     postProcess(text, role) {
       return text;
+    }
+
+    /**
+     * The JS generator to mimic the human interaction to click the items
+     * in the TOC (if present) and fetch the data sequentially. I find 
+     * this is the most reliable way to capture the content of the long conversation.
+     * 
+     * tocItems, Array of DOM Elements of button type
+     * messageElements, DOM element that holds all the Q&A
+     * 
+     * *********
+     * // Using the generator
+     * const fetchGen = getCopyButtonsThroughTOC();
+     * 
+     * async function processData() {
+     *     for await (const value of fetchGen) {
+     *         console.log('Fetched data:', value);
+     *     }
+     * }
+     * 
+     * processData();
+     * 
+     */
+    *getCopyButtonsThroughTOC(tocItems, messageElements) {
+        const checkInterval = 100; // milliseconds
+
+        const checkForCopyButton = async (el, resolve) => {
+            let copyBtn = await this.findCopyButton(el);
+            if (copyBtn) {
+                resolve(copyBtn);
+            } else {
+                setTimeout(() => checkForCopyButton(el, resolve), checkInterval);
+            }
+        };
+
+        // 1. Changed to a standard for loop with index
+        for (let index = 0; index < tocItems.length; index++) {
+            const btn = tocItems[index];
+            btn.click();
+
+            if (tocItems.length * 2 != messageElements.length) {
+              messageElements = this.getMessageElements();
+            }
+
+            // Q&As are always in pairs
+            // 2. Changed to a standard for...of loop
+            const indices = [2 * index, 2 * index + 1];
+            for (const midx of indices) {
+                let el = messageElements[midx];
+
+                // This now works perfectly because we are directly inside the generator!
+                yield new Promise((resolve) => {
+                    checkForCopyButton(el, resolve); // Start the checking process
+                });
+            }
+        }
     }
 
     /**

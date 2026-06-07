@@ -186,62 +186,82 @@
     try {
       // Use async collection if the adapter supports it (for virtualized lists)
       let messages;
+      const captured = [];
 
-      if (typeof adapter.collectAllMessages === 'function') {
-        // Adapter has its own async collector (e.g., DeepSeek with virtualized list)
+      // If TOC element exists, it's the most reliable way to snap long conversation
+      if (adapter.getTOC() !== null) {
         labelEl.textContent = 'Loading…';
-        messages = await adapter.collectAllMessages();
+
+        const fetchGen = await adapter.collectAllMessages();
+        let idx = 0;
+        for await (const copyBtn of fetchGen) {
+          if (copyBtn) {
+            copyBtn.click();
+            labelEl.textContent = `Snapping message #${idx}…`;
+          } else {
+            console.log('No copy button found this time?');
+          }
+
+          window.__aiSnapperLastText = '';
+          const text = await captureFromClipboard(700);
+
+          const role = adapter.getMessageRole(null, idx, null);
+          const processed = adapter.postProcess(text || '', role) || (text || '');
+          captured.push({ role: role, text: processed });
+          idx++;
+
+          await new Promise((r) => setTimeout(r, 80));
+        }
       } else {
         // Sync fallback: capture whatever is currently in the DOM
         messages = adapter.getMessages();
-      }
 
-      if (messages.length === 0) {
-        showToast('No messages found. You may need to scroll to load all messages.', true);
-        return;
-      }
+        if (messages.length === 0) {
+          showToast('No messages found. You may need to scroll to load all messages.', true);
+          return;
+        }
 
-      // Sequentially click each message's copy button and capture text
-      const captured = [];
-      for (let i = 0; i < messages.length; i++) {
-        const m = messages[i];
-        labelEl.textContent = `Snapping ${i + 1}/${messages.length}…`;
+        // Sequentially click each message's copy button and capture text
+        for (let i = 0; i < messages.length; i++) {
+          const m = messages[i];
+          labelEl.textContent = `Snapping ${i + 1}/${messages.length}…`;
 
-        // lazy loading through TOC
-        if (m.toc !== undefined) {
-          try {
-            m.toc.click();
+          // lazy loading through TOC
+          if (m.toc !== undefined) {
+            try {
+              m.toc.click();
 
-            // Check every other while to see if the message block is fully
-            // loaded, by asserting the copy button is present
-            while (adapter.findCopyButton(m.element, i) === null) {
-                // console.log("Waiting for condition to be met...");
-                await new Promise((r) => setTimeout(r, 100));
+              // Check every other while to see if the message block is fully
+              // loaded, by asserting the copy button is present
+              while (adapter.findCopyButton(m.element, i) === null) {
+                  // console.log("Waiting for condition to be met...");
+                  await new Promise((r) => setTimeout(r, 100));
+              }
+              m.copyButton = adapter.findCopyButton(m.element, i);
+            } catch (e) {
+              console.warn('[AI Snapper] TOC button click failed at', i, e);
+              continue;
             }
-            m.copyButton = adapter.findCopyButton(m.element, i);
-          } catch (e) {
-            console.warn('[AI Snapper] TOC button click failed at', i, e);
-            continue;
           }
+
+          // Reset capture state
+          window.__aiSnapperLastText = '';
+
+          // Click the copy button
+          try {
+            adapter.clickCopyButton(m.copyButton);
+          } catch (e) {
+            console.warn('[AI Snapper] Click failed on message', i, e);
+          }
+
+          // Wait for the capture event
+          const text = await captureFromClipboard(700);
+          const processed = adapter.postProcess(text || '', m.role) || (text || '');
+          captured.push({ role: m.role, text: processed });
+
+          // Small delay between clicks to avoid race conditions
+          await new Promise((r) => setTimeout(r, 80));
         }
-
-        // Reset capture state
-        window.__aiSnapperLastText = '';
-
-        // Click the copy button
-        try {
-          adapter.clickCopyButton(m.copyButton);
-        } catch (e) {
-          console.warn('[AI Snapper] Click failed on message', i, e);
-        }
-
-        // Wait for the capture event
-        const text = await captureFromClipboard(700);
-        const processed = adapter.postProcess(text || '', m.role) || (text || '');
-        captured.push({ role: m.role, text: processed });
-
-        // Small delay between clicks to avoid race conditions
-        await new Promise((r) => setTimeout(r, 80));
       }
 
       const markdown = assembleMarkdown(captured, {
@@ -314,4 +334,3 @@
     boot();
   }
 })();
-
