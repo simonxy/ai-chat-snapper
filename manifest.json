@@ -14,7 +14,8 @@
     "https://chat.deepseek.com/*",
     "https://chat.qwen.ai/*",
     "https://claude.ai/*",
-    "https://gemini.google.com/*"
+    "https://gemini.google.com/*",
+    "https://grok.com/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -27,7 +28,8 @@
         "https://chat.deepseek.com/*",
         "https://chat.qwen.ai/*",
         "https://claude.ai/*",
-        "https://gemini.google.com/*"
+        "https://gemini.google.com/*",
+        "https://grok.com/*"
       ],
       "js": ["content/injector.js"],
       "run_at": "document_start",
@@ -40,7 +42,8 @@
         "https://chat.deepseek.com/*",
         "https://chat.qwen.ai/*",
         "https://claude.ai/*",
-        "https://gemini.google.com/*"
+        "https://gemini.google.com/*",
+        "https://grok.com/*"
       ],
       "js": [
         "content/adapters/base.js",
@@ -49,6 +52,7 @@
         "content/adapters/qwen.js",
         "content/adapters/claude.js",
         "content/adapters/gemini.js",
+        "content/adapters/grok.js",
         "content/content.js"
       ],
       "css": ["content/snap-button.css"],
