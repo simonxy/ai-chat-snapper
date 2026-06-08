@@ -82,6 +82,9 @@
      * Assistant messages (odd index): button[aria-label="Copy response"]
      */
     findCopyButton(messageEl) {
+      if (!messageEl)
+        return null;
+
       return messageEl
         .querySelector('[aria-label="Copy message"], [aria-label="Copy response"]');
     }
@@ -122,21 +125,6 @@
         `${tocButtons.length} TOC buttons`
       );
       return this.getCopyButtonsThroughTOC(tocButtons, allContainers);
-    }
-
-    /**
-     * Compile a list of container element placeholders with their correspoding
-     * TOC elements into the format for final processing.
-     */
-    buildMessagesThroughTOC(containers, tocs) {
-      return containers
-        .map((el, index) => {
-          // const copyBtn = this.findCopyButton(el, index);
-          // if (!copyBtn) return null;
-          const role = this.getMessageRole(el, index, containers);
-          return { role: role, element: el, copyButton: null,  toc: tocs[Math.floor(index / 2)]};
-        })
-        .filter(Boolean);
     }
 
     // ---------------------------------------------------------------------
