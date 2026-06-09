@@ -60,7 +60,18 @@
 
   // --- Markdown Assembly ---
   function assembleMarkdown(messages, meta) {
-    const date = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    // const date = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    const date = new Date();
+    const formattedDate = [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, '0'),
+        String(date.getDate()).padStart(2, '0')
+    ].join('-') + ' ' + [
+        String(date.getHours()).padStart(2, '0'),
+        String(date.getMinutes()).padStart(2, '0'),
+        String(date.getSeconds()).padStart(2, '0')
+    ].join(':');
+
     const lines = [];
 
     // Use the conversation title if the adapter provided one, otherwise fall back
@@ -69,7 +80,7 @@
       : `Chat Export — ${meta.site}`;
 
     lines.push(`# ${titleText}`);
-    lines.push(`*Exported on ${date} from ${meta.site}*`);
+    lines.push(`*Exported on ${formattedDate} from ${meta.site}*`);
     lines.push('');
 
     messages.forEach((m) => {
