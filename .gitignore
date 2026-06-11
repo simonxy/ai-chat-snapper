@@ -32,6 +32,8 @@ Thumbs.db
 # Testing
 coverage/
 *.lcov
+test-results/
+playwright-report/
 
 # Chrome specific files
 *.crx
@@ -41,4 +43,3 @@ coverage/
 .env
 .env.local
 .env.*.local
-

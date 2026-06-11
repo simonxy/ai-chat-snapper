@@ -43,6 +43,18 @@ Each adapter needs to:
 
 Then reload the extension from `chrome://extensions/`.
 
+## Testing
+
+The project uses Vitest with jsdom for fast adapter unit tests and Playwright for offline Chrome extension integration tests.
+
+If you do not keep Node.js on the host machine, run the suite through Docker:
+
+```sh
+docker compose run --rm test
+```
+
+See `docs/testing.md` for the test architecture, Docker workflow, and the process for adding provider fixtures.
+
 ## Adding a New Site
 
 1. Create `content/adapters/mysite.js` following the pattern of existing adapters.
@@ -54,4 +66,3 @@ Then reload the extension from `chrome://extensions/`.
 
 - The output format depends on what the site copies to the clipboard. Some sites copy plain text rather than Markdown — in that case, you'll get clean text without `**bold**` or `# heading` syntax. The adapter's `postProcess()` method can clean up site-specific artifacts.
 - Streaming/in-progress messages are skipped if their copy button isn't yet rendered.
-

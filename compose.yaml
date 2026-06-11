@@ -1,0 +1,17 @@
+services:
+  test:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    working_dir: /workspace
+    ipc: host
+    environment:
+      CI: "1"
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+    volumes:
+      - .:/workspace
+      - node_modules:/workspace/node_modules
+    command: sh -lc "npm install && npm test"
+
+volumes:
+  node_modules:

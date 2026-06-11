@@ -1,0 +1,35 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>ChatGPT Fixture</title>
+  </head>
+  <body>
+    <nav>
+      <a data-active="true"><span>Offline ChatGPT Fixture</span></a>
+    </nav>
+
+    <main role="presentation">
+      <div data-turn-id-container>
+        <p>How do I test a Chrome extension?</p>
+        <button aria-label="Copy message" data-copy-text="How do I test a Chrome extension?">
+          Copy prompt
+        </button>
+      </div>
+      <div data-turn-id-container>
+        <p>Use fast DOM unit tests and a browser integration layer.</p>
+        <button aria-label="Copy response" data-copy-text="Use fast DOM unit tests and a browser integration layer.">
+          Copy response
+        </button>
+      </div>
+    </main>
+
+    <script>
+      document.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-copy-text]');
+        if (!button) return;
+        await navigator.clipboard.writeText(button.dataset.copyText);
+      });
+    </script>
+  </body>
+</html>
