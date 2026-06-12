@@ -86,16 +86,14 @@
         let lastHeight = 0;
 
         while (unchangedCount < 3) {
-            scrollContainer.scrollTop = 0;
+            scrollContainer.scrollTo({
+              top: 0,
+              behavior: 'smooth'
+            });
 
             await new Promise(r => setTimeout(r, 1000));
 
             const height = scrollContainer.scrollHeight;
-
-            console.log({
-                scrollHeight: height,
-                delta: height - lastHeight
-            });
 
             if (height === lastHeight) {
                 unchangedCount++;

@@ -63,6 +63,10 @@
       return messages;
     }
 
+    getScrollContainer() {
+      return document.getElementById('chat-messages-scroll-container');
+    }
+
     findCopyButton(messageEl) {
       if (!messageEl) {
         throw new Error('Cannot find copy button on non-exist chat element.');
