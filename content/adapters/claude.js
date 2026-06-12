@@ -63,6 +63,10 @@
       return messages;
     }
 
+    getScrollContainer() {
+      return document.querySelector('[data-autoscroll-container="true"]');
+    }
+
     findCopyButton(messageEl) {
       if (!messageEl) {
         throw new Error('Cannot find copy button on non-exist chat element.');
@@ -75,4 +79,3 @@
   global.AISnapperAdapters = global.AISnapperAdapters || {};
   global.AISnapperAdapters.claude = ClaudeAdapter;
 })(window);
-

@@ -224,7 +224,15 @@
           await new Promise((r) => setTimeout(r, 80));
         }
       } else {
-        // Sync fallback: capture whatever is currently in the DOM
+        // Sync fallback: capture whatever is currently in the DOM. Adapters
+        // may first drive lazy-loading pages to the top of the conversation.
+        const scrollEl = adapter.getScrollContainer();
+
+        if (scrollEl) {
+          labelEl.textContent = 'Scroll to the top...';
+          await adapter.scrollToLoadEntireChat(scrollEl);
+        } 
+        
         messages = adapter.getMessages();
 
         if (messages.length === 0) {
@@ -236,24 +244,6 @@
         for (let i = 0; i < messages.length; i++) {
           const m = messages[i];
           labelEl.textContent = `Snapping ${i + 1}/${messages.length}…`;
-
-          // lazy loading through TOC
-          if (m.toc !== undefined) {
-            try {
-              m.toc.click();
-
-              // Check every other while to see if the message block is fully
-              // loaded, by asserting the copy button is present
-              while (adapter.findCopyButton(m.element, i) === null) {
-                  // console.log("Waiting for condition to be met...");
-                  await new Promise((r) => setTimeout(r, 100));
-              }
-              m.copyButton = adapter.findCopyButton(m.element, i);
-            } catch (e) {
-              console.warn('[AI Snapper] TOC button click failed at', i, e);
-              continue;
-            }
-          }
 
           // Reset capture state
           window.__aiSnapperLastText = '';

@@ -127,6 +127,16 @@ Downloaded provider pages can be used as fixtures, but trim private content befo
 
 If a saved page's native copy buttons do not work offline, add a small fixture script that listens for clicks on those buttons and calls `navigator.clipboard.writeText(...)`. This simulates the provider copy behavior while still testing the extension's clipboard bridge and Markdown assembly.
 
+## Scroll Preload Tests
+
+Some providers, such as Claude and Gemini, do not expose convenient TOC buttons for long chats. Their adapters use `scrollToLoadEntireChat()` to scroll the conversation to the top and wait for lazy-loaded messages to settle before `content.js` starts clicking copy buttons.
+
+The unit test should simulates that behavior by prepending older messages only after the scroll container is driven to `top: 0`. When adding this behavior to another provider, test that:
+
+1. The adapter finds the correct scroll container.
+2. Scrolling to the top triggers older content to appear.
+3. `scrollToLoadEntireChat()` returns messages in top-to-bottom order.
+
 ## What To Test At Each Layer
 
 Unit tests should catch:
@@ -136,6 +146,7 @@ Unit tests should catch:
 - copy-button lookup changes
 - role ordering issues
 - message filtering when content is still lazy-loaded
+- scroll-preload behavior for providers without TOC navigation
 - clipboard bridge regressions between the MAIN-world injector and `content/content.js`
 
 Integration tests should catch:

@@ -68,6 +68,14 @@
       return messages;
     }
 
+    getScrollContainer() {
+      const el = this.getChatHistory();
+      if (!el)
+        return null;
+
+      return el.getElementsByTagName('infinite-scroller')[0];
+    }
+
     findUserCopyButton(userQueryEl) {
       const testIdEl = userQueryEl.querySelector('[data-test-id="prompt-copy-button"]');
       if (testIdEl) {

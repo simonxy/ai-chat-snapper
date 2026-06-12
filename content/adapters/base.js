@@ -71,6 +71,43 @@
     }
 
     /**
+     * Locate the element that should be scrolled to force lazy chat content
+     * to render. Many providers scroll the document; some use an inner pane.
+     */
+    getScrollContainer() {
+      return null;
+    }
+
+    /**
+     * Try to mimic the user scroll to load the messages from the top
+     */
+    async scrollToLoadEntireChat(scrollContainer) {
+        let unchangedCount = 0;
+        let lastHeight = 0;
+
+        while (unchangedCount < 3) {
+            scrollContainer.scrollTop = 0;
+
+            await new Promise(r => setTimeout(r, 1000));
+
+            const height = scrollContainer.scrollHeight;
+
+            console.log({
+                scrollHeight: height,
+                delta: height - lastHeight
+            });
+
+            if (height === lastHeight) {
+                unchangedCount++;
+            } else {
+                unchangedCount = 0;
+            }
+
+            lastHeight = height;
+        }
+    }
+
+    /**
      * The JS generator to mimic the human interaction to click the items
      * in the TOC (if present) and fetch the data sequentially. I find 
      * this is the most reliable way to capture the content of the long conversation.
